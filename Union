@@ -1,0 +1,330 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define MCQ 1
+#define TRUE_FALSE 2
+#define TOTAL_QUESTIONS 5
+
+// UNION: Stores different answer formats in shared memory
+union Answer
+{
+    char mcqAnswer;
+    int trueFalseAnswer;
+};
+
+// Question structure
+struct Question
+{
+    int id;
+    char question[200];
+    char options[4][60];
+    int type;
+    union Answer correctAnswer;
+};
+
+// Student answer structure
+struct StudentAnswer
+{
+    int type;
+    union Answer answer;
+};
+
+// Extern variable definition
+int totalQuestions = TOTAL_QUESTIONS;
+
+// Function declarations
+void displayQuestion(struct Question *q);
+int evaluateAnswer(struct Question *q,
+                   struct StudentAnswer *a);
+void shuffleQuestions(struct Question q[], int n);
+void saveResult(char name[], float score,
+                int correct, int wrong);
+void demonstrateUnion(void);
+void runQuiz(void);
+
+// Demonstrate UNION memory sharing
+void demonstrateUnion(void)
+{
+    union Answer a;
+
+    printf("\n========== UNION DEMONSTRATION ==========\n");
+
+    printf("Address of MCQ answer       : %p\n",
+           (void *)&a.mcqAnswer);
+
+    printf("Address of True/False answer: %p\n",
+           (void *)&a.trueFalseAnswer);
+
+    printf("Both members share the same memory!\n");
+
+    a.mcqAnswer = 'A';
+    printf("MCQ Answer: %c\n", a.mcqAnswer);
+
+    a.trueFalseAnswer = 1;
+    printf("True/False Answer: %d\n",
+           a.trueFalseAnswer);
+
+    printf("=========================================\n");
+}
+
+// Display questions
+void displayQuestion(struct Question *q)
+{
+    printf("\nQ%d. %s\n", q->id, q->question);
+
+    if (q->type == MCQ)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            printf("%c. %s\n",
+                   'A' + i, q->options[i]);
+        }
+    }
+    else
+    {
+        printf("1. True\n");
+        printf("0. False\n");
+    }
+}
+
+// Evaluate student answers using UNION
+int evaluateAnswer(struct Question *q,
+                   struct StudentAnswer *a)
+{
+    if (q->type != a->type)
+        return 0;
+
+    if (q->type == MCQ)
+    {
+        return q->correctAnswer.mcqAnswer ==
+               a->answer.mcqAnswer;
+    }
+
+    if (q->type == TRUE_FALSE)
+    {
+        return q->correctAnswer.trueFalseAnswer ==
+               a->answer.trueFalseAnswer;
+    }
+
+    return 0;
+}
+
+// Shuffle questions randomly
+void shuffleQuestions(struct Question q[], int n)
+{
+    int i, j;
+
+    for (i = n - 1; i > 0; i--)
+    {
+        j = rand() % (i + 1);
+
+        struct Question temp = q[i];
+        q[i] = q[j];
+        q[j] = temp;
+    }
+}
+
+// Save results using file handling
+void saveResult(char name[], float score,
+                int correct, int wrong)
+{
+    FILE *fp;
+
+    fp = fopen("quiz_results.txt", "a");
+
+    if (fp == NULL)
+    {
+        printf("Unable to open result file!\n");
+        return;
+    }
+
+    fprintf(fp,
+            "Student: %s | Score: %.2f | Correct: %d | Wrong: %d\n",
+            name, score, correct, wrong);
+
+    fclose(fp);
+
+    printf("\nResult saved successfully!\n");
+}
+
+// Main quiz function
+void runQuiz(void)
+{
+    struct Question q[TOTAL_QUESTIONS] =
+    {
+        {
+            1,
+            "Which language is used for system programming?",
+            {"C", "HTML", "CSS", "XML"},
+            MCQ,
+            {.mcqAnswer = 'A'}
+        },
+
+        {
+            2,
+            "Is C a high-level programming language?",
+            {"", "", "", ""},
+            TRUE_FALSE,
+            {.trueFalseAnswer = 1}
+        },
+
+        {
+            3,
+            "Which symbol ends a C statement?",
+            {"Colon", "Semicolon", "Comma", "Dot"},
+            MCQ,
+            {.mcqAnswer = 'B'}
+        },
+
+        {
+            4,
+            "Is 10 greater than 20?",
+            {"", "", "", ""},
+            TRUE_FALSE,
+            {.trueFalseAnswer = 0}
+        },
+
+        {
+            5,
+            "Which function is the starting point of C?",
+            {"start()", "run()", "main()", "begin()"},
+            MCQ,
+            {.mcqAnswer = 'C'}
+        }
+    };
+
+    char name[50];
+    int correct = 0;
+    int wrong = 0;
+    float score = 0;
+
+    const float negativeMark = 0.25f;
+    const int timeLimit = 120;
+
+    struct StudentAnswer student;
+
+    printf("\nEnter student name: ");
+    scanf(" %49[^\n]", name);
+
+    srand((unsigned int)time(NULL));
+
+    shuffleQuestions(q, totalQuestions);
+
+    time_t start = time(NULL);
+
+    printf("\n=========================================\n");
+    printf("             QUIZ STARTED\n");
+    printf("=========================================\n");
+    printf("Time Limit: 120 seconds\n");
+    printf("Correct Answer: +1 mark\n");
+    printf("Wrong Answer: -0.25 mark\n");
+
+    for (int i = 0; i < totalQuestions; i++)
+    {
+        if (difftime(time(NULL), start) >= timeLimit)
+        {
+            printf("\nTime limit reached!\n");
+            break;
+        }
+
+        displayQuestion(&q[i]);
+
+        student.type = q[i].type;
+
+        if (q[i].type == MCQ)
+        {
+            char answer;
+
+            printf("Enter your answer (A/B/C/D): ");
+            scanf(" %c", &answer);
+
+            if (answer >= 'a' && answer <= 'z')
+                answer = answer - 32;
+
+            student.answer.mcqAnswer = answer;
+        }
+        else
+        {
+            int answer;
+
+            printf("Enter your answer (1=True, 0=False): ");
+            scanf("%d", &answer);
+
+            student.answer.trueFalseAnswer = answer;
+        }
+
+        if (evaluateAnswer(&q[i], &student))
+        {
+            printf("Correct Answer!\n");
+            correct++;
+            score += 1.0f;
+        }
+        else
+        {
+            printf("Wrong Answer!\n");
+            wrong++;
+            score -= negativeMark;
+        }
+    }
+
+    printf("\n========== FINAL QUIZ RESULT ==========\n");
+
+    printf("Student Name    : %s\n", name);
+    printf("Total Questions : %d\n", totalQuestions);
+    printf("Correct Answers : %d\n", correct);
+    printf("Wrong Answers   : %d\n", wrong);
+    printf("Final Score     : %.2f\n", score);
+
+    if (score >= 4)
+        printf("Performance     : Excellent!\n");
+    else if (score >= 2)
+        printf("Performance     : Good!\n");
+    else
+        printf("Performance     : Keep Practising!\n");
+
+    saveResult(name, score, correct, wrong);
+
+    printf("=======================================\n");
+}
+
+// Main function
+int main(void)
+{
+    int choice;
+
+    do
+    {
+        printf("\n====================================\n");
+        printf("       ONLINE QUIZ SYSTEM\n");
+        printf("====================================\n");
+        printf("1. Demonstrate UNION\n");
+        printf("2. Start Quiz\n");
+        printf("3. Exit\n");
+        printf("Enter your choice: ");
+
+        scanf("%d", &choice);
+
+        switch (choice)
+        {
+            case 1:
+                demonstrateUnion();
+                break;
+
+            case 2:
+                runQuiz();
+                break;
+
+            case 3:
+                printf("\nThank you for using the Quiz System!\n");
+                break;
+
+            default:
+                printf("\nInvalid choice! Try again.\n");
+        }
+
+    } while (choice != 3);
+
+    return 0;
+}
