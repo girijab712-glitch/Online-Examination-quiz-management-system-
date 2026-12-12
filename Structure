@@ -1,0 +1,89 @@
+#include <stdio.h>
+#include <string.h>
+
+#define TOTAL_Q 2
+
+/* 1. WHAT IS STRUCTURE & 2. DECLARATION */
+struct Student {
+    int rollNo;
+    char name[40];
+};
+
+struct Question {
+    int qNo;
+    char text[100];
+    char optionA[30];
+    char optionB[30];
+    char correctAns;
+};
+
+/* 5. NESTED STRUCTURE: struct ExamRecord contains struct Student */
+struct ExamRecord {
+    struct Student candidate;
+    int score;
+    int totalMarks;
+};
+
+/* Non-void functions using structures and pointers */
+int showSingleQuestion(struct Question q) {
+    printf("\nQ%d: %s\n", q.qNo, q.text);
+    printf("  1) %s\n", q.optionA);
+    printf("  2) %s\n", q.optionB);
+    return 1;
+}
+
+int evaluateByPointer(const struct Question *qPtr, char userChoice) {
+    /* 7. POINTERS STRUCTURE: accessing members via -> */
+    if (userChoice == qPtr->correctAns) {
+        return 1;
+    }
+    return 0;
+}
+
+int showFinalReport(const struct ExamRecord *recPtr) {
+    printf("\n=== Final Quiz Report ===\n");
+    /* Accessing nested structure members through a structure pointer */
+    printf("Student Name : %s\n", recPtr->candidate.name);
+    printf("Roll Number  : %d\n", recPtr->candidate.rollNo);
+    printf("Score        : %d / %d\n", recPtr->score, recPtr->totalMarks);
+    return 0;
+}
+
+int main(void) {
+    /* 3. INITIALIZATION: initializing structure variables */
+    struct Student s1 = {101, "Meera Krishnan"};
+
+    /* 6. ARRAY STRUCTURE: array of struct Question */
+    struct Question quizList[TOTAL_Q] = {
+        {1, "Which operator accesses members of a structure pointer?", "Dot (.)", "Arrow (->)", 'B'},
+        {2, "Can one structure contain another structure inside it?", "Yes", "No", 'A'}
+    };
+
+    char answers[TOTAL_Q] = {'B', 'A'};
+    int earnedMarks = 0;
+    int i = 0;
+
+    /* 4. ACCESS STRUCTURE: accessing members with the dot (.) operator */
+    printf("Starting Quiz for %s (Roll No: %d)\n", s1.name, s1.rollNo);
+
+    /* Pointer to structure used to walk through the array of structures */
+    struct Question *ptr = quizList;
+
+    for (i = 0; i < TOTAL_Q; i++) {
+        showSingleQuestion(*(ptr + i));
+        earnedMarks = earnedMarks + evaluateByPointer(ptr + i, answers[i]);
+    }
+
+    /* Initializing nested structure */
+    struct ExamRecord record;
+    record.candidate = s1;
+    record.score = earnedMarks;
+    record.totalMarks = TOTAL_Q;
+
+    /* Accessing nested structure members directly using dot (.) */
+    printf("\nChecking record for: %s\n", record.candidate.name);
+
+    showFinalReport(&record);
+
+    return 0;
+}
