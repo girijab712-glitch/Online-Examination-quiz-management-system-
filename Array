@@ -1,0 +1,65 @@
+                                                                                                                                                                                              
+#include <stdio.h>
+
+int main()
+{
+    // Array to store questions
+    char questions[5][100] =
+    {
+        "Which language is used for system programming?",
+        "What does CPU stand for?",
+        "Which device is used for input?",
+        "Which is a programming language?",
+        "What is the brain of a computer?"
+    };
+
+    // Array to store four options for each question
+    char options[5][4][50] =
+    {
+        {"Java", "C", "HTML", "CSS"},
+        {"Central Processing Unit", "Computer Personal Unit",
+         "Control Processing Unit", "Central Program Utility"},
+        {"Monitor", "Printer", "Keyboard", "Speaker"},
+        {"Windows", "Python", "Google", "Chrome"},
+        {"Monitor", "CPU", "Mouse", "Keyboard"}
+    };
+
+    // Array to store correct answers
+    char correctAnswers[5] = {'B', 'A', 'C', 'B', 'B'};
+
+    // Array to store student scores
+    int studentScores[3] = {0, 0, 0};
+
+    int i, j, choice;
+
+    // Display questions
+    for (i = 0; i < 5; i++)
+    {
+        printf("\nQuestion %d: %s\n", i + 1, questions[i]);
+
+        for (j = 0; j < 4; j++)
+        {
+            printf("%c. %s\n", 'A' + j, options[i][j]);
+        }
+
+        printf("Enter your answer (1=A, 2=B, 3=C, 4=D): ");
+        scanf("%d", &choice);
+
+        if (choice >= 1 && choice <= 4)
+        {
+            if (choice == correctAnswers[i] - 'A' + 1)
+            {
+                studentScores[0]++;
+            }
+        }
+        else
+        {
+            printf("Invalid option. Marked incorrect.\n");
+        }
+    }
+
+    printf("\n===== STUDENT SCORE =====\n");
+    printf("Student 1 Score: %d/5\n", studentScores[0]);
+
+    return 0;
+}
